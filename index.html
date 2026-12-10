@@ -598,7 +598,7 @@ async function loadSignals(){
     }catch(e){st.textContent="Segnali non raggiungibili dal PC ("+e.message+")"}
     return;
   }
-  if(!S.gh){st.textContent="Segnali disponibili solo aprendo la pagina dal PC (http://localhost:8765).";return}
+  if(!S.gh){st.textContent="Segnali disponibili solo aprendo la pagina dal PC (http://localhost:8777).";return}
   try{
     var r=await fetch("https://api.github.com/repos/eremite1/bull-segnali/contents/dati/segnali-live.json",{headers:{Authorization:"Bearer "+S.gh,Accept:"application/vnd.github.raw+json"}});
     if(r.status===404){st.textContent="Feed dei segnali non ancora attivo sul PC.";return}
