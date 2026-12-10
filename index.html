@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade rapido</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#0f1419;--card:#1a2129;--line:#2b3641;--tx:#e8edf2;--mu:#8b99a8;--ok:#22c55e;--ko:#ef4444;--ac:#3b82f6;--wa:#f59e0b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{padding:12px 16px 60px;max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 10px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.badge{padding:4px 10px;border-radius:999px;font-weight:700;font-size:13px}
+.demo{background:#1e3a5f;color:#93c5fd}.real{background:#5f1e1e;color:#fca5a5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 4px}
+input,select{width:100%;padding:12px;font-size:17px;border-radius:8px;border:1px solid var(--line);background:#0f1419;color:var(--tx)}
+.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:14px;font-weight:700;color:#fff;background:var(--ac)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--wa);outline-offset:2px}
+button:disabled{opacity:.5}
+.big{width:100%;font-size:22px;padding:22px}
+.long{background:var(--ok)}.short{background:var(--ko)}
+.sec{background:#2b3641}.warn{background:var(--wa);color:#111}
+.price{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.mu{color:var(--mu);font-size:13px}
+.pos{border-top:1px solid var(--line);padding:12px 0}
+.pos:first-child{border-top:0}
+.pos .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.up{color:var(--ok)}.dn{color:var(--ko)}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.btns button{flex:1;min-width:90px;padding:10px;font-size:14px}
+#msg{position:sticky;top:0;z-index:5;margin-bottom:10px;padding:10px 12px;border-radius:8px;display:none;font-weight:600}
+#msg.ok{display:block;background:#14532d}#msg.err{display:block;background:#7f1d1d}#msg.inf{display:block;background:#1e3a5f}
+#conf{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#conf.on{display:flex}
+#conf .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:420px}
+#conf pre{white-space:pre-wrap;font:inherit;margin:8px 0 14px}
+.hid{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><h1>Trade rapido</h1><span id="badge" class="badge demo">DEMO</span></div>
+<div id="msg" role="status"></div>
+
+<div class="card" id="cSetup">
+  <h2>Collegamento Bybit</h2>
+  <div id="setupInfo" class="mu">Le chiavi restano solo in questo dispositivo (memoria del browser). Usa chiavi senza permesso di prelievo.</div>
+  <div id="setupForm">
+    <label for="mode">Conto</label>
+    <select id="mode"><option value="demo">DEMO (soldi finti)</option><option value="real">REALE (soldi veri)</option></select>
+    <label for="key">API Key</label><input id="key" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="sec">API Secret</label><input id="sec" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="btns"><button id="bSave">Salva e prova connessione</button><button id="bForget" class="sec">Cancella chiavi</button></div>
+  </div>
+  <div class="btns"><button id="bToggle" class="sec">Mostra / nascondi impostazioni</button></div>
+</div>
+
+<div class="card" id="cTrade">
+  <h2>Nuova operazione</h2>
+  <label for="coin">Moneta</label>
+  <input id="coin" list="coins" value="BTCUSDT" autocapitalize="characters" autocomplete="off" spellcheck="false">
+  <datalist id="coins"><option value="BTCUSDT"><option value="ETHUSDT"><option value="SOLUSDT"><option value="XRPUSDT"><option value="DOGEUSDT"><option value="BNBUSDT"></datalist>
+  <div style="margin:10px 0"><span class="price" id="px">-</span> <span class="mu" id="pxn"></span></div>
+  <div class="row">
+    <div><label for="mar">Margine (USDT)</label><input id="mar" type="number" inputmode="decimal" value="50"></div>
+    <div><label for="lev">Leva</label><input id="lev" type="number" inputmode="numeric" value="10"></div>
+  </div>
+  <div class="row">
+    <div><label for="slp">Stop loss %</label><input id="slp" type="number" inputmode="decimal" value="2" step="0.1"></div>
+    <div><label for="tpp">Target % (vuoto = nessuno)</label><input id="tpp" type="number" inputmode="decimal" step="0.1"></div>
+  </div>
+  <div id="prev" class="mu" style="margin:10px 0"></div>
+  <div class="row">
+    <div><button id="bLong" class="big long">LONG ▲</button></div>
+    <div><button id="bShort" class="big short">SHORT ▼</button></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Posizioni aperte</h2>
+  <div class="mu" id="bal"></div>
+  <div id="poss"><div class="mu">Nessuna posizione.</div></div>
+  <div class="btns"><button id="bAll" class="warn">CHIUDI TUTTO</button><button id="bRef" class="sec">Aggiorna</button></div>
+</div>
+
+<div id="conf"><div class="box"><h2 id="cTit">Conferma</h2><pre id="cTxt"></pre>
+  <div class="btns"><button id="cNo" class="sec">Annulla</button><button id="cOk">Conferma</button></div></div></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var K="traderapido_v1", S={mode:"demo",key:"",sec:""};
+try{var t=JSON.parse(localStorage.getItem(K)||"null");if(t)S=t}catch(e){}
+var BASE={demo:"https://api-demo.bybit.com",real:"https://api.bybit.com"};
+var inst={}, timer=null, busy=false;
+
+function msg(t,c){var m=$("msg");m.textContent=t;m.className=c||"inf";if(c==="ok")setTimeout(function(){if(m.textContent===t)m.className=""},6000)}
+function badge(){var b=$("badge");b.textContent=S.mode==="real"?"REALE":"DEMO";b.className="badge "+(S.mode==="real"?"real":"demo")}
+function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return("0"+b.toString(16)).slice(-2)}).join("")}
+async function sign(str){
+  var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(S.sec),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  return hex(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(str)));
+}
+async function api(method,path,params,priv){
+  var url=BASE[S.mode]+path, opt={method:method,headers:{}}, qs="", body="";
+  if(method==="GET"){qs=Object.keys(params||{}).map(function(k){return k+"="+encodeURIComponent(params[k])}).join("&");if(qs)url+="?"+qs}
+  else{body=JSON.stringify(params||{});opt.body=body;opt.headers["Content-Type"]="application/json"}
+  if(priv){
+    var ts=String(Date.now()), rw="10000";
+    opt.headers["X-BAPI-API-KEY"]=S.key;opt.headers["X-BAPI-TIMESTAMP"]=ts;opt.headers["X-BAPI-RECV-WINDOW"]=rw;
+    opt.headers["X-BAPI-SIGN"]=await sign(ts+S.key+rw+(method==="GET"?qs:body));
+  }
+  var r;
+  try{r=await fetch(url,opt)}catch(e){throw new Error("CORS_O_RETE")}
+  var j=await r.json();
+  if(j.retCode!==0)throw new Error(j.retMsg+" (codice "+j.retCode+")");
+  return j.result;
+}
+function sym(){return $("coin").value.trim().toUpperCase()}
+function fl(n,step){var s=Number(step),d=(String(step).split(".")[1]||"").length;return (Math.floor(n/s+1e-9)*s).toFixed(d)}
+function dec(step){return (String(step).split(".")[1]||"").length}
+async function getInst(s){
+  if(inst[s])return inst[s];
+  var r=await api("GET","/v5/market/instruments-info",{category:"linear",symbol:s},false);
+  if(!r.list||!r.list.length)throw new Error("Moneta non trovata: "+s);
+  var i=r.list[0];inst[s]={qs:i.lotSizeFilter.qtyStep,mq:i.lotSizeFilter.minOrderQty,ts:i.priceFilter.tickSize,maxlev:i.leverageFilter.maxLeverage};return inst[s];
+}
+async function price(s){var r=await api("GET","/v5/market/tickers",{category:"linear",symbol:s},false);return parseFloat(r.list[0].lastPrice)}
+
+async function updPrice(){
+  try{var s=sym();if(s.length<5)return;var p=await price(s);$("px").textContent=p;$("pxn").textContent=s;preview(p)}
+  catch(e){$("px").textContent="-";$("pxn").textContent=e.message==="CORS_O_RETE"?"prezzo non raggiungibile":e.message}
+}
+async function preview(p){
+  try{
+    var s=sym(),i=await getInst(s),m=+$("mar").value,l=+$("lev").value,sl=+$("slp").value;
+    var qty=fl(m*l/p,i.qs);var nt=(qty*p).toFixed(2);var risk=(nt*sl/100).toFixed(2);
+    $("prev").textContent="Quantità "+qty+" · valore "+nt+" USDT · perdita massima circa "+risk+" USDT"+(+qty<+i.mq?" · ATTENZIONE: sotto il minimo ("+i.mq+")":"");
+  }catch(e){$("prev").textContent=""}
+}
+
+function ask(tit,txt){return new Promise(function(res){
+  $("cTit").textContent=tit;$("cTxt").textContent=txt;$("conf").className="on";
+  $("cOk").onclick=function(){$("conf").className="";res(true)};
+  $("cNo").onclick=function(){$("conf").className="";res(false)};
+})}
+function need(){if(!S.key||!S.sec){msg("Prima salva le chiavi Bybit nelle impostazioni.","err");$("setupForm").classList.remove("hid");return false}return true}
+function errTxt(e){return e.message==="CORS_O_RETE"?"Il browser non riesce a parlare con Bybit (rete o blocco CORS). Controlla la connessione; se resta così, Bybit non accetta richieste da questa pagina.":e.message}
+
+async function open(side){
+  if(!need()||busy)return;
+  var s=sym(),m=+$("mar").value,l=+$("lev").value,sl=+$("slp").value,tp=$("tpp").value===""?0:+$("tpp").value;
+  if(!(m>0&&l>0&&sl>0)){msg("Controlla margine, leva e stop: devono essere maggiori di zero.","err");return}
+  busy=true;
+  try{
+    var i=await getInst(s),p=await price(s);
+    if(l>+i.maxlev)throw new Error("Leva massima per "+s+": "+i.maxlev);
+    var qty=fl(m*l/p,i.qs);
+    if(+qty<+i.mq)throw new Error("Quantità "+qty+" sotto il minimo "+i.mq+": alza margine o leva.");
+    var slp=side==="Buy"?p*(1-sl/100):p*(1+sl/100), tpp=side==="Buy"?p*(1+tp/100):p*(1-tp/100);
+    var t=dec(i.ts);
+    var txt=(side==="Buy"?"LONG ":"SHORT ")+s+" a mercato\nPrezzo ora: "+p+"\nQuantità: "+qty+" (valore "+(qty*p).toFixed(2)+" USDT, margine "+m+", leva "+l+")\nStop loss: "+slp.toFixed(t)+" (-"+sl+"%)\nTarget: "+(tp?tpp.toFixed(t)+" (+"+tp+"%)":"nessuno")+"\nConto: "+(S.mode==="real"?"REALE (soldi veri)":"DEMO");
+    if(!(await ask("Confermi l'ingresso?",txt))){busy=false;return}
+    try{await api("POST","/v5/position/set-leverage",{category:"linear",symbol:s,buyLeverage:String(l),sellLeverage:String(l)},true)}
+    catch(e){if(!/110043/.test(e.message))throw e}
+    var o={category:"linear",symbol:s,side:side,orderType:"Market",qty:qty,positionIdx:0,stopLoss:slp.toFixed(t),slTriggerBy:"MarkPrice"};
+    if(tp){o.takeProfit=tpp.toFixed(t);o.tpTriggerBy="MarkPrice"}
+    await api("POST","/v5/order/create",o,true);
+    msg("Operazione inviata: "+(side==="Buy"?"LONG ":"SHORT ")+s,"ok");
+  }catch(e){msg(errTxt(e),"err")}
+  busy=false;loadPos();
+}
+async function closePos(p,frac){
+  if(busy)return;busy=true;
+  try{
+    var i=await getInst(p.symbol),q=frac>=1?p.size:fl(p.size*frac,i.qs);
+    if(!(+q>0))throw new Error("Quantità troppo piccola da chiudere.");
+    await api("POST","/v5/order/create",{category:"linear",symbol:p.symbol,side:p.side==="Buy"?"Sell":"Buy",orderType:"Market",qty:q,reduceOnly:true,positionIdx:0},true);
+    msg("Chiusura inviata: "+p.symbol+" ("+(frac>=1?"tutto":"parte")+")","ok");
+  }catch(e){msg(errTxt(e),"err")}
+  busy=false;loadPos();
+}
+async function breakeven(p){
+  if(busy)return;busy=true;
+  try{
+    await api("POST","/v5/position/trading-stop",{category:"linear",symbol:p.symbol,stopLoss:String(p.avgPrice),slTriggerBy:"MarkPrice",tpslMode:"Full",positionIdx:0},true);
+    msg("Stop spostato a pareggio su "+p.symbol,"ok");
+  }catch(e){msg(errTxt(e),"err")}
+  busy=false;loadPos();
+}
+async function loadPos(){
+  if(!S.key||!S.sec)return;
+  try{
+    var r=await api("GET","/v5/position/list",{category:"linear",settleCoin:"USDT",limit:"50"},true);
+    var L=(r.list||[]).filter(function(p){return +p.size>0}),box=$("poss");box.textContent="";
+    window._pos=L;
+    if(!L.length){var d=document.createElement("div");d.className="mu";d.textContent="Nessuna posizione.";box.appendChild(d)}
+    L.forEach(function(p,ix){
+      var u=+p.unrealisedPnl,w=document.createElement("div");w.className="pos";
+      var h=document.createElement("div");h.className="h";
+      var a=document.createElement("strong");a.textContent=(p.side==="Buy"?"LONG ":"SHORT ")+p.symbol;
+      var b=document.createElement("span");b.className=u>=0?"up":"dn";b.textContent=(u>=0?"+":"")+u.toFixed(2)+" USDT";
+      h.appendChild(a);h.appendChild(b);w.appendChild(h);
+      var m=document.createElement("div");m.className="mu";
+      m.textContent="Qtà "+p.size+" · ingresso "+p.avgPrice+" · ora "+p.markPrice+" · stop "+(p.stopLoss&&+p.stopLoss?p.stopLoss:"nessuno")+" · target "+(p.takeProfit&&+p.takeProfit?p.takeProfit:"nessuno");
+      w.appendChild(m);
+      var bt=document.createElement("div");bt.className="btns";
+      [["Chiudi",function(){closePos(p,1)},"short"],["Chiudi 50%",function(){closePos(p,0.5)},"sec"],["Stop a pareggio",function(){breakeven(p)},"sec"]].forEach(function(x){
+        var B=document.createElement("button");B.textContent=x[0];B.className=x[2];B.onclick=x[1];bt.appendChild(B)});
+      w.appendChild(bt);box.appendChild(w);
+    });
+    var wb=await api("GET","/v5/account/wallet-balance",{accountType:"UNIFIED"},true);
+    var a0=wb.list&&wb.list[0];$("bal").textContent=a0?"Saldo totale: "+(+a0.totalEquity).toFixed(2)+" USDT · disponibile: "+(+a0.totalAvailableBalance).toFixed(2):"";
+  }catch(e){if(!busy)msg(errTxt(e),"err")}
+}
+async function closeAll(){
+  if(!need())return;
+  await loadPos();var L=window._pos||[];
+  if(!L.length){msg("Non ci sono posizioni da chiudere.","inf");return}
+  if(!(await ask("Chiudere TUTTO?","Chiudo a mercato "+L.length+" posizione/i:\n"+L.map(function(p){return p.symbol+" "+(p.side==="Buy"?"LONG":"SHORT")}).join("\n")+"\nConto: "+(S.mode==="real"?"REALE":"DEMO"))))return;
+  for(var i=0;i<L.length;i++){await closePos(L[i],1)}
+}
+async function test(){
+  try{
+    await api("GET","/v5/market/time",{},false);
+  }catch(e){msg("Bybit non risponde a questa pagina ("+errTxt(e)+")","err");return false}
+  try{
+    var wb=await api("GET","/v5/account/wallet-balance",{accountType:"UNIFIED"},true);
+    msg("Connessione riuscita. Conto "+(S.mode==="real"?"REALE":"DEMO")+" collegato.","ok");return true;
+  }catch(e){msg("Chiavi non accettate: "+errTxt(e),"err");return false}
+}
+function tick(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden){updPrice();loadPos()}},5000)}
+
+$("mode").value=S.mode;$("key").value=S.key;$("sec").value=S.sec;badge();
+if(S.key&&S.sec){$("setupForm").classList.add("hid");$("setupInfo").textContent="Chiavi salvate su questo dispositivo."}
+$("bToggle").onclick=function(){$("setupForm").classList.toggle("hid")};
+$("bSave").onclick=async function(){
+  S={mode:$("mode").value,key:$("key").value.trim(),sec:$("sec").value.trim()};
+  try{localStorage.setItem(K,JSON.stringify(S))}catch(e){msg("Il browser non permette di salvare le chiavi: dovrai rimetterle ogni volta.","err")}
+  badge();inst={};
+  if(await test()){$("setupForm").classList.add("hid");loadPos();updPrice()}
+};
+$("bForget").onclick=function(){try{localStorage.removeItem(K)}catch(e){}S={mode:"demo",key:"",sec:""};$("key").value="";$("sec").value="";badge();$("poss").textContent="";msg("Chiavi cancellate da questo dispositivo.","ok")};
+$("bLong").onclick=function(){open("Buy")};$("bShort").onclick=function(){open("Sell")};
+$("bAll").onclick=closeAll;$("bRef").onclick=function(){loadPos();updPrice()};
+["coin","mar","lev","slp"].forEach(function(id){$(id).addEventListener("change",updPrice)});
+updPrice();loadPos();tick();
+})();
+</script>
+</body>
+</html>
