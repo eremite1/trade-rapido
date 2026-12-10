@@ -234,32 +234,36 @@ async function pollTicker(){
 
 /* ---------- book: muri ---------- */
 var bookOn=true,walls=null;
+var bookMsg="";
 async function loadBook(){
-  if(!bookOn){walls=null;return}
+  if(!bookOn){walls=null;bookMsg="";return}
   var sym=cur.sym;
   try{
-    var r=await api("GET","/v5/market/orderbook",{category:"linear",symbol:sym,limit:"200"},false);
+    var r=await api("GET","/v5/market/orderbook",{category:"linear",symbol:sym,limit:"500"},false);
     if(sym!==cur.sym)return;
-    var b=r.b.map(function(x){return[+x[0],+x[1]]}),a=r.a.map(function(x){return[+x[0],+x[1]]});
-    if(!b.length||!a.length)return;
-    var mid=(b[0][0]+a[0][0])/2,bk=mid*0.0004;
+    var b=(r.b||[]).map(function(x){return[+x[0],+x[1]]}),a=(r.a||[]).map(function(x){return[+x[0],+x[1]]});
+    if(!b.length||!a.length){bookMsg="Book vuoto";return}
+    var mid=(b[0][0]+a[0][0])/2,ts=+((inst[sym]||{}).ts)||mid*0.0001;
+    var range=Math.max(mid-b[b.length-1][0],a[a.length-1][0]-mid);
+    var bk=Math.max(ts,range/40);
     function side(L){
-      var g={};L.forEach(function(x){var k=Math.floor(x[0]/bk);g[k]=g[k]||{n:0,pq:0,q:0};g[k].n+=x[0]*x[1];g[k].q+=x[1];g[k].pq+=x[0]*x[1]});
-      var arr=Object.keys(g).map(function(k){return{p:g[k].pq/g[k].q,n:g[k].n}});
-      if(arr.length<3)return arr;
-      var mean=arr.reduce(function(s,x){return s+x.n},0)/arr.length;
-      var sd=Math.sqrt(arr.reduce(function(s,x){return s+(x.n-mean)*(x.n-mean)},0)/arr.length);
-      return arr.filter(function(x){return x.n>mean+1.8*sd}).sort(function(x,y){return y.n-x.n}).slice(0,6);
+      var g={};L.forEach(function(x){var k=Math.floor(x[0]/bk);g[k]=g[k]||{n:0,q:0};g[k].n+=x[0]*x[1];g[k].q+=x[1]});
+      var arr=Object.keys(g).map(function(k){return{p:(+k+.5)*bk,n:g[k].n}});
+      if(!arr.length)return[];
+      var ns=arr.map(function(x){return x.n}).sort(function(x,y){return x-y}),med=ns[Math.floor(ns.length/2)]||1;
+      return arr.filter(function(x){return x.n>=2*med}).sort(function(x,y){return y.n-x.n}).slice(0,5);
     }
     var wb=side(b),wa=side(a),mx=0;wb.concat(wa).forEach(function(x){if(x.n>mx)mx=x.n});
     walls={b:wb,a:wa,max:mx||1};
-  }catch(e){}
+    bookMsg="Book: "+wb.length+" muri sotto, "+wa.length+" sopra (profondità "+(range/mid*100).toFixed(2)+"%)";
+  }catch(e){bookMsg="Book non caricato: "+e.message}
 }
 var cv=$("ov"),cx=cv.getContext("2d");
 function draw(){
   var w=cv.parentNode.clientWidth,h=cv.parentNode.clientHeight,d=window.devicePixelRatio||1;
   if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+"px";cv.style.height=h+"px"}
   cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);
+  if(bookOn&&bookMsg){cx.font="11px system-ui,sans-serif";cx.fillStyle="rgba(150,165,180,.9)";cx.textAlign="left";cx.textBaseline="top";cx.fillText(bookMsg,10,8)}
   if(!bookOn||!walls)return;
   var pw=64;try{var x=chart.priceScale("right").width();if(x)pw=x}catch(e){}
   var right=w-pw,maxL=Math.min(190,right*0.35);
