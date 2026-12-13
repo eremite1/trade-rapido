@@ -630,6 +630,7 @@ async function loadSignals(){
   }catch(e){st.textContent="Segnali non raggiungibili ("+e.message+")"}
 }
 var TYPES=[
+ ["Bud auto","#fbbf24",/auto bud/],["Emersione auto","#2dd4bf",/auto emersione/],
  ["Maxy Bud","#fb923c",/maxy\s*bud|maxi\s*bud/],["Bud","#f59e0b",/\bbud\b/],["Shimano","#22d3ee",/shimano/],["Viagra","#f472b6",/viagra/],
  ["Bomba Sismografo","#a78bfa",/sismografo/],["Bomba","#c084fc",/bomba/],["Rottura EMA","#4ade80",/rottura ema/],["Terzo tocco","#facc15",/terzotocco|terzo tocco/],
  ["Doppio tocco","#2dd4bf",/doppio tocco/],["Tocco EMA","#a3e635",/tocco su ema|quasi tocco/],["Emersione","#38bdf8",/emersione/],["Incrocio","#60a5fa",/incrocio/],
